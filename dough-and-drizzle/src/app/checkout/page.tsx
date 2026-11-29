@@ -11,7 +11,7 @@ const MUNICIPALITIES: Municipality[] = [
 ];
 
 const DELIVERY_FEES: Record<Municipality, number> = {
-  "Bulalacao, Oriental Mindoro": 40,
+  "Bulalacao, Oriental Mindoro": 10,
   "Roxas, Oriental Mindoro": 50,
 };
 
@@ -109,8 +109,23 @@ export default function CheckoutPage() {
     }
   };
 
-  // If order was placed successfully
+  // Helper: compute item line total
+  const getItemTotal = (item: Order["items"][0]) => {
+    const sizeExtra = item.size === "Large" ? 20 : item.size === "Small" ? -10 : 0;
+    const addOnTotal = item.addOns.reduce((a: number, b: { price: number }) => a + b.price, 0);
+    return (item.product.basePrice + sizeExtra + addOnTotal) * item.quantity;
+  };
+  // If order was placed successfully — show full printable receipt
   if (placedOrder) {
+    const orderDate = new Date(placedOrder.createdAt);
+    const isValidDate = !isNaN(orderDate.getTime());
+    const dateStr = isValidDate
+      ? orderDate.toLocaleDateString("en-PH", { year: "numeric", month: "long", day: "numeric" })
+      : "Recent";
+    const timeStr = isValidDate
+      ? orderDate.toLocaleTimeString("en-PH", { hour: "2-digit", minute: "2-digit" })
+      : "";
+
     return (
       <div className={styles.checkoutPage}>
         <div className={styles.checkoutContainer}>
@@ -123,9 +138,10 @@ export default function CheckoutPage() {
             </div>
           </div>
 
+          {/* Success Banner */}
           <div className={styles.successCard}>
             <div className={styles.successEmoji}>🎉</div>
-            <h1 className={styles.successTitle}>Order Received!</h1>
+            <h1 className={styles.successTitle}>Order Placed!</h1>
             <div className={styles.orderBadge}>Order #{placedOrder.orderNumber || placedOrder.id}</div>
 
             <div className={styles.statusNotice}>
@@ -134,48 +150,168 @@ export default function CheckoutPage() {
                 Thank you, <strong>{placedOrder.customerName}</strong>! Our kitchen has received your order and is reviewing it.
               </p>
               <p className={styles.statusDesc} style={{ marginTop: 4 }}>
-                <strong>What happens next?</strong> The admin will set your <strong>delivery date & time</strong> and contact you directly via your Facebook Messenger:
+                <strong>What happens next?</strong> The admin will set your <strong>delivery date & time</strong> and notify you on:
               </p>
               <p style={{ margin: "4px 0 0", color: "#0066cc", fontWeight: 700, fontSize: "13px" }}>
                 💬 Messenger: {placedOrder.messenger}
               </p>
             </div>
+          </div>
 
-            <div className={styles.detailsList}>
-              <div className={styles.detailRow}>
-                <span>Delivery Location:</span>
-                <strong>{placedOrder.municipality}</strong>
+          {/* Full Printable Receipt */}
+          <div className={styles.card} id="receipt-printable-area" style={{ marginTop: 0 }}>
+            {/* Receipt Header */}
+            <div style={{ textAlign: "center", marginBottom: "12px" }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/logo.png"
+                alt="Dough & Drizzle"
+                style={{ width: "52px", height: "52px", borderRadius: "50%", margin: "0 auto 6px", display: "block" }}
+              />
+              <h2 style={{ margin: "0 0 2px", fontSize: "17px", fontFamily: "Pacifico, cursive", color: "var(--pink-deep)" }}>
+                Dough &amp; Drizzle
+              </h2>
+              <p style={{ margin: "0 0 2px", fontSize: "11px", color: "#888" }}>Fresh Homemade Bakery Treats</p>
+              <p style={{ margin: 0, fontSize: "10px", color: "#aaa" }}>Bulalacao &amp; Roxas, Oriental Mindoro</p>
+            </div>
+
+            <hr style={{ border: "none", borderTop: "1px dashed #f5c0d8", margin: "10px 0" }} />
+
+            {/* Order meta */}
+            <div style={{ fontSize: "12px", color: "#555", display: "flex", flexDirection: "column", gap: "4px" }}>
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <span style={{ color: "#888" }}>Order #:</span>
+                <strong style={{ color: "var(--pink-deep)" }}>{placedOrder.orderNumber || placedOrder.id}</strong>
               </div>
-              <div className={styles.detailRow}>
-                <span>Address:</span>
-                <strong>{placedOrder.barangayStreet}</strong>
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <span style={{ color: "#888" }}>Date:</span>
+                <span>{dateStr}{timeStr ? ` · ${timeStr}` : ""}</span>
               </div>
-              <div className={styles.detailRow}>
-                <span>Contact Number:</span>
-                <strong>{placedOrder.phone}</strong>
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <span style={{ color: "#888" }}>Status:</span>
+                <strong style={{ color: "#b7791f" }}>⏳ Pending</strong>
               </div>
-              <div className={styles.detailRow}>
-                <span>Payment:</span>
+            </div>
+
+            <hr style={{ border: "none", borderTop: "1px dashed #f5c0d8", margin: "10px 0" }} />
+
+            {/* Customer details */}
+            <div style={{ fontSize: "11.5px", color: "#555", display: "flex", flexDirection: "column", gap: "3px", marginBottom: "8px" }}>
+              <strong style={{ fontSize: "10px", textTransform: "uppercase", color: "#aaa", letterSpacing: "0.5px" }}>Customer Details</strong>
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <span style={{ color: "#888" }}>Name:</span>
+                <strong>{placedOrder.customerName}</strong>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <span style={{ color: "#888" }}>Phone:</span>
+                <span>{placedOrder.phone}</span>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <span style={{ color: "#888" }}>Messenger:</span>
+                <span style={{ color: "#0066cc", fontWeight: 600 }}>{placedOrder.messenger}</span>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <span style={{ color: "#888" }}>Area:</span>
+                <span>{placedOrder.municipality}</span>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <span style={{ color: "#888" }}>Address:</span>
+                <span style={{ textAlign: "right", maxWidth: "60%", wordBreak: "break-word" }}>{placedOrder.barangayStreet}</span>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <span style={{ color: "#888" }}>Payment:</span>
                 <strong>{placedOrder.paymentMethod}</strong>
               </div>
-              <div className={styles.detailRow}>
-                <span>Total Amount:</span>
-                <strong style={{ color: "var(--pink-deep)", fontSize: "15px" }}>₱{placedOrder.total}</strong>
+            </div>
+
+            <hr style={{ border: "none", borderTop: "1px dashed #f5c0d8", margin: "10px 0" }} />
+
+            {/* Items */}
+            <div style={{ fontSize: "11.5px", color: "#444", marginBottom: "8px" }}>
+              <strong style={{ fontSize: "10px", textTransform: "uppercase", color: "#aaa", letterSpacing: "0.5px" }}>
+                Items Ordered ({placedOrder.items.length})
+              </strong>
+              <div style={{ display: "flex", flexDirection: "column", gap: "7px", marginTop: "6px" }}>
+                {placedOrder.items.map((item, idx) => (
+                  <div key={idx} style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", paddingBottom: "6px", borderBottom: "1px dashed #fce4ec" }}>
+                    <div>
+                      <strong>{item.quantity}x {item.product.name}</strong>
+                      <div style={{ fontSize: "10.5px", color: "#888", marginTop: "1px" }}>
+                        {item.size}{item.flavor ? ` · ${item.flavor}` : ""}
+                      </div>
+                      {item.addOns && item.addOns.length > 0 && (
+                        <div style={{ fontSize: "10px", color: "#aaa" }}>
+                          + {item.addOns.map((a) => a.label).join(", ")}
+                        </div>
+                      )}
+                      {item.specialNote && (
+                        <div style={{ fontSize: "10px", color: "#c08060", fontStyle: "italic" }}>
+                          Note: &ldquo;{item.specialNote}&rdquo;
+                        </div>
+                      )}
+                    </div>
+                    <span style={{ fontWeight: 700, color: "#3d2b1f", whiteSpace: "nowrap" }}>
+                      ₱{getItemTotal(item)}
+                    </span>
+                  </div>
+                ))}
               </div>
             </div>
 
-            <div style={{ width: "100%", textAlign: "left", fontSize: "12px", color: "#888" }}>
-              <p style={{ margin: "0 0 6px", fontWeight: 700, color: "#444" }}>Items Ordered ({placedOrder.items.length}):</p>
-              {placedOrder.items.map((item, idx) => (
-                <div key={idx} style={{ padding: "4px 0", borderBottom: "1px dashed #f5e0ea" }}>
-                  {item.quantity}x {item.product.name} ({item.size}) {item.flavor && `· ${item.flavor}`}
-                </div>
-              ))}
+            <hr style={{ border: "none", borderTop: "1px dashed #f5c0d8", margin: "10px 0" }} />
+
+            {/* Totals */}
+            <div style={{ fontSize: "12px", color: "#555", display: "flex", flexDirection: "column", gap: "4px" }}>
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <span style={{ color: "#888" }}>Items Subtotal:</span>
+                <span>₱{placedOrder.subtotal}</span>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <span style={{ color: "#888" }}>Delivery Fee ({placedOrder.municipality.split(",")[0]}):</span>
+                <span>₱{placedOrder.deliveryFee}</span>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between", marginTop: "6px", paddingTop: "6px", borderTop: "2px dashed #f8b4c8" }}>
+                <strong style={{ fontSize: "14px", color: "var(--pink-deep)" }}>GRAND TOTAL:</strong>
+                <strong style={{ fontSize: "16px", color: "var(--pink-deep)" }}>₱{placedOrder.total}</strong>
+              </div>
             </div>
 
-            <Link href="/" className={styles.homeBtn}>
-              Back to Home 🏠
-            </Link>
+            {placedOrder.specialInstructions && (
+              <div style={{ marginTop: "8px", padding: "8px 10px", background: "#fffdf0", borderRadius: "8px", fontSize: "11px", color: "#b7791f", fontStyle: "italic", border: "1px dashed #ffeaa7" }}>
+                📝 Note: &ldquo;{placedOrder.specialInstructions}&rdquo;
+              </div>
+            )}
+
+            <hr style={{ border: "none", borderTop: "1px dashed #f5c0d8", margin: "12px 0" }} />
+
+            <div style={{ textAlign: "center", fontSize: "11px", color: "#888" }}>
+              <p style={{ margin: "0 0 2px" }}>✨ Freshly baked with love 💕</p>
+              <p style={{ margin: 0, fontWeight: 700, color: "var(--pink-deep)" }}>Thank you for your order!</p>
+            </div>
+
+            {/* Action Buttons */}
+            <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginTop: "16px" }}>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                style={{
+                  background: "linear-gradient(135deg, #f8b4c8, #d4a5c9)",
+                  color: "#fff",
+                  border: "none",
+                  borderRadius: "14px",
+                  padding: "12px 20px",
+                  fontSize: "14px",
+                  fontWeight: 800,
+                  cursor: "pointer",
+                  letterSpacing: "0.3px",
+                }}
+              >
+                🖨️ Print / Save Receipt
+              </button>
+              <Link href="/" className={styles.homeBtn}>
+                Back to Home 🏠
+              </Link>
+            </div>
           </div>
         </div>
       </div>
