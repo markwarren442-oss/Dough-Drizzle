@@ -378,15 +378,43 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       typeof window !== "undefined"
         ? localStorage.getItem(USERNAME_STORAGE_KEY) || "guest"
         : "guest";
+
+    // Strip imageUrl from items — base64 images can exceed Firestore's 1 MB doc limit
+    const sanitizedItems = orderData.items.map((item) => ({
+      ...item,
+      product: {
+        id: item.product.id,
+        name: item.product.name,
+        emoji: item.product.emoji,
+        description: item.product.description,
+        basePrice: item.product.basePrice,
+        category: item.product.category,
+        available: item.product.available,
+        flavors: item.product.flavors,
+        addOns: item.product.addOns,
+        tag: item.product.tag,
+        tagColor: item.product.tagColor,
+        // imageUrl intentionally omitted — not needed in order records
+      },
+    }));
+
     const newOrder: Order = {
       ...orderData,
+      items: sanitizedItems,
       id: readableId,
       orderNumber: readableId,
       createdAt: now.toISOString(),
       status: "Pending",
       username: storedUsername,
     };
-    await setDoc(doc(db, "orders", readableId), cleanForFirestore(newOrder));
+
+    try {
+      await setDoc(doc(db, "orders", readableId), cleanForFirestore(newOrder));
+    } catch (err) {
+      console.error("❌ Firestore setDoc failed for order:", readableId, err);
+      throw err;
+    }
+
     dispatch({ type: "CLEAR_CART" });
     dispatch({ type: "TOGGLE_CART", open: false });
     return newOrder;

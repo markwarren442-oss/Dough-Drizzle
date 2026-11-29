@@ -99,9 +99,11 @@ export default function CheckoutPage() {
         console.warn("📧 Email notification failed (order still placed):", emailErr);
       }
     } catch (err: unknown) {
-      console.error("Failed to place order:", err);
-      const msg = err instanceof Error ? err.message : String(err);
-      alert(`Could not place order: ${msg}`);
+      console.error("❌ Failed to place order:", err);
+      const msg = err instanceof Error
+        ? `${err.message}${(err as { code?: string }).code ? ` (code: ${(err as { code?: string }).code})` : ""}`
+        : String(err);
+      alert(`Could not place order. Please try again.\n\nError: ${msg}`);
     } finally {
       setSubmitting(false);
     }
