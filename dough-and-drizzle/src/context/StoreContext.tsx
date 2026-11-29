@@ -409,7 +409,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     };
 
     try {
-      await setDoc(doc(db, "orders", readableId), cleanForFirestore(newOrder));
+      const writePromise = setDoc(doc(db, "orders", readableId), cleanForFirestore(newOrder));
+      const timeoutPromise = new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error("Order save timed out. Please check your internet connection or Firebase Firestore rules.")), 12000)
+      );
+      await Promise.race([writePromise, timeoutPromise]);
     } catch (err) {
       console.error("❌ Firestore setDoc failed for order:", readableId, err);
       throw err;
